@@ -82,9 +82,20 @@ class OrderController extends Controller
             'invoice_number' => ['required', 'string', 'max:255'],
         ]);
 
-        return Order::where('user_id', $validated['customer_number'])
-            ->where('invoice_number', $validated['invoice_number'])
-            ->firstOrFail(['status']);
+        $orders = Order::where('user_id', $validated['customer_number']);
+        $reference = $validated['invoice_number'];
+        $fields = ['id', 'invoice_number', 'user_id', 'branch_id', 'total_amount', 'status'];
+        $order = (clone $orders)->where('invoice_number', $reference)->first($fields);
+
+        if ($order !== null) {
+            return $order;
+        }
+
+        $legacyId = filter_var($reference, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        abort_if($legacyId === false, 404);
+
+        return $orders->whereNull('invoice_number')->whereKey($legacyId)->firstOrFail($fields);
     }
 
     public function archived()

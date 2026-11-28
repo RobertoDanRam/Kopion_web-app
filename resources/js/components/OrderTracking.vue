@@ -10,7 +10,7 @@
 
             <!-- 3. Short Instruction -->
             <p class="instruction">
-                Enter your Customer Number and Invoice Number below to check the current status of your order.
+                Enter your Customer Number and Invoice Number. If your order has no invoice number, enter its Order ID.
             </p>
 
             <form @submit.prevent="checkOrderStatus" class="tracking-form">
@@ -28,7 +28,7 @@
 
                 <!-- 5. Invoice Number Field -->
                 <div class="form-group">
-                    <label for="invoiceNumber">Invoice Number</label>
+                    <label for="invoiceNumber">Invoice Number or Order ID</label>
                     <input
                         id="invoiceNumber"
                         type="text"
@@ -58,6 +58,13 @@
                     </span>
                 </div>
 
+                <div class="result-details">
+                    <p v-if="orderResult.invoice_number"><strong>Invoice Number:</strong> {{ orderResult.invoice_number }}</p>
+                    <p><strong>Order ID:</strong> #{{ orderResult.id }}</p>
+                    <p><strong>Customer Number:</strong> {{ orderResult.user_id }}</p>
+                    <p><strong>Branch ID:</strong> {{ orderResult.branch_id }}</p>
+                    <p><strong>Total Amount:</strong> {{ formattedTotal }}</p>
+                </div>
             </div>
         </div>
     </div>
@@ -77,6 +84,10 @@ export default {
         };
     },
     computed: {
+        formattedTotal() {
+            return new Intl.NumberFormat('en-MX', { style: 'currency', currency: 'MXN' })
+                .format(Number(this.orderResult.total_amount));
+        },
         statusClass() {
             if (!this.orderResult || !this.orderResult.status) return '';
             const status = this.orderResult.status.toLowerCase();
@@ -102,10 +113,18 @@ export default {
 
                 this.orderResult = response.data;
             } catch (err) {
-                if (err.response && err.response.status === 404) {
-                    this.error = 'Order not found or it has been archived. Please verify both numbers.';
+                const status = err.response?.status;
+
+                if (status === 404) {
+                    this.error = 'Order not found. Check your customer number and invoice number or order ID.';
+                } else if (status === 422) {
+                    this.error = 'Enter a valid customer number and invoice number or order ID.';
+                } else if (status === 429) {
+                    this.error = 'Too many attempts. Wait a minute before trying again.';
+                } else if (err.response) {
+                    this.error = 'The server could not check the order. Please try again.';
                 } else {
-                    this.error = 'Unable to connect to the server. Make sure Laravel is running.';
+                    this.error = 'Unable to reach the server. Check your connection and try again.';
                 }
             } finally {
                 this.loading = false;
