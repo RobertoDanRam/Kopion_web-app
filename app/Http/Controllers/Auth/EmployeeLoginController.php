@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -10,7 +11,7 @@ class EmployeeLoginController extends Controller
 {
     public function showLoginForm()
     {
-        if (Auth::check() && Auth::user()->is_active && ! Auth::user()->isCustomer()) {
+        if (Auth::check() && Auth::user()->is_active && Auth::user()->hasAnyRole(Role::STAFF)) {
             return redirect()->route('dashboard');
         }
 
@@ -32,14 +33,14 @@ class EmployeeLoginController extends Controller
 
         $user = Auth::user()->load('role');
 
-        // Impedir que clientes entren al panel administrativo
-        if ($user->isCustomer()) {
+        // Restrict dashboard sign-in to staff roles.
+        if (! $user->hasAnyRole(Role::STAFF)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return back()
-                ->withErrors(['email' => 'Access denied. Customer accounts cannot access the Administrative Dashboard.'])
+                ->withErrors(['email' => 'Access denied. This account does not have staff privileges.'])
                 ->onlyInput('email');
         }
 

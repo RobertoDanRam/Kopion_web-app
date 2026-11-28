@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Models\Role;
 use App\Http\Controllers\Auth\EmployeeLoginController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\UserManagementController;
@@ -21,26 +21,26 @@ Route::post('/logout', [EmployeeLoginController::class, 'logout'])
     ->name('logout');
 
 // Panel Administrativo (Solo empleados activos: Admin, Editor, Collaborator)
-Route::middleware(['auth', 'role:Admin,Editor,Collaborator'])->group(function () {
+Route::middleware(['auth', 'role:'.implode(',', Role::STAFF)])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/modules/smart-print', [DashboardController::class, 'smartPrint'])
-        ->middleware('role:Admin,Collaborator')
+        ->middleware('role:'.implode(',', Role::SALES))
         ->name('modules.smart-print');
 
     Route::get('/modules/inventory', [DashboardController::class, 'inventory'])
-        ->middleware('role:Admin,Editor')
+        ->middleware('role:'.implode(',', Role::INVENTORY))
         ->name('modules.inventory');
 
     Route::get('/modules/approvals', [DashboardController::class, 'approvals'])
-        ->middleware('role:Admin')
+        ->middleware('role:'.Role::ADMIN)
         ->name('modules.approvals');
 });
 
 // Gestión de Usuarios (EXCLUSIVO para Admin)
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'role:Admin'])
+    ->middleware(['auth', 'role:'.Role::ADMIN])
     ->group(function () {
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');

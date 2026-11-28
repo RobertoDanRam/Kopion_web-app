@@ -18,11 +18,10 @@ class UserManagementController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        // Solo roles de empleados disponibles para registro/asignación administrativa
-        $employeeRoles = Role::where('name', '!=', 'Customer')->orderBy('id')->get();
+        $availableRoles = Role::whereIn('name', Role::ALL)->orderBy('id')->get();
         $branches = Branch::orderBy('id')->get();
 
-        return view('admin.users.index', compact('users', 'employeeRoles', 'branches'));
+        return view('admin.users.index', compact('users', 'availableRoles', 'branches'));
     }
 
     public function store(Request $request)
@@ -34,7 +33,7 @@ class UserManagementController extends Controller
             'role_id' => [
                 'required',
                 'integer',
-                Rule::exists('roles', 'id')->whereNot('name', 'Customer'),
+                Rule::exists('roles', 'id')->whereIn('name', Role::ALL),
             ],
             'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
         ]);
@@ -49,7 +48,7 @@ class UserManagementController extends Controller
         ]);
 
         return redirect()->route('admin.users.index')
-            ->with('success', 'Employee registered successfully.');
+            ->with('success', 'User registered successfully.');
     }
 
     public function update(Request $request, User $user)
@@ -60,7 +59,7 @@ class UserManagementController extends Controller
             'role_id' => [
                 'required',
                 'integer',
-                Rule::exists('roles', 'id')->whereNot('name', 'Customer'),
+                Rule::exists('roles', 'id')->whereIn('name', Role::ALL),
             ],
             'branch_id' => ['nullable', 'integer', 'exists:branches,id'],
             'password' => ['nullable', 'string', 'min:6'],
@@ -80,7 +79,7 @@ class UserManagementController extends Controller
         $user->update($data);
 
         return redirect()->route('admin.users.index')
-            ->with('success', "Employee {$user->name} updated successfully.");
+            ->with('success', "User {$user->name} updated successfully.");
     }
 
     public function toggleStatus(User $user)

@@ -16,14 +16,14 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-6">
                 <a href="{{ route('dashboard') }}" class="font-extrabold text-lg tracking-tight text-white">
-                    KOPION <span class="text-[#d6ccc2] font-normal text-sm">| Admin</span>
+                    KOPION <span class="text-[#d6ccc2] font-normal text-sm">| Staff</span>
                 </a>
                 <div class="hidden md:flex items-center gap-5 text-sm">
                     <a href="{{ route('dashboard') }}" class="transition {{ request()->routeIs('dashboard') ? 'text-[#e6ccb2] font-semibold underline underline-offset-4' : 'text-[#d6ccc2] hover:text-white' }}">
                         Dashboard
                     </a>
 
-                    @if ($roleName === 'Admin')
+                    @if ($currentUser->isAdmin())
                         <a href="{{ route('admin.users.index') }}" class="transition {{ request()->routeIs('admin.users.*') ? 'text-[#e6ccb2] font-semibold underline underline-offset-4' : 'text-[#d6ccc2] hover:text-white' }}">
                             User Management
                         </a>
@@ -32,13 +32,13 @@
                         </a>
                     @endif
 
-                    @if (in_array($roleName, ['Admin', 'Editor']))
+                    @if ($currentUser->hasAnyRole(\App\Models\Role::INVENTORY))
                         <a href="{{ route('modules.inventory') }}" class="transition {{ request()->routeIs('modules.inventory') ? 'text-[#e6ccb2] font-semibold underline underline-offset-4' : 'text-[#d6ccc2] hover:text-white' }}">
                             Smart Inventory
                         </a>
                     @endif
 
-                    @if (in_array($roleName, ['Admin', 'Collaborator']))
+                    @if ($currentUser->hasAnyRole(\App\Models\Role::SALES))
                         <a href="{{ route('modules.smart-print') }}" class="transition {{ request()->routeIs('modules.smart-print') ? 'text-[#e6ccb2] font-semibold underline underline-offset-4' : 'text-[#d6ccc2] hover:text-white' }}">
                             Smart-Print Orders
                         </a>

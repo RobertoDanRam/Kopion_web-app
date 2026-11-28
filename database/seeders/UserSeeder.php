@@ -2,45 +2,26 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\Role;
+use App\Models\School;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Usuario Admin
-        User::create([
-            'name' => 'Roberto Admin',
-            'email' => 'admin@kopion.com',
-            'password' => Hash::make('password123'),
-            'role_id' => 1, // Admin
-            'branch_id' => 1,
-            'school_id' => null,
-            'customer_type' => null,
-        ]);
-
-        // 2. Usuario Empleado
-        User::create([
-            'name' => 'Empleado Juan',
-            'email' => 'juan@kopion.com',
-            'password' => Hash::make('password123'),
-            'role_id' => 3, // Employee
-            'branch_id' => 2,
-            'school_id' => null,
-            'customer_type' => null,
-        ]);
-
-        // 3. Usuario Cliente (Alumno)
-        User::create([
-            'name' => 'Alumno Pedro',
-            'email' => 'pedro@alumno.com',
-            'password' => Hash::make('password123'),
-            'role_id' => 4, // Customer
-            'branch_id' => null,
-            'school_id' => 1,
-            'customer_type' => 'Student',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'pedro@alumno.com'],
+            [
+                'name' => 'Alumno Pedro',
+                'password' => Str::random(48),
+                'role_id' => Role::where('name', Role::CUSTOMER)->firstOrFail()->id,
+                'school_id' => School::where('name', 'CECyT 1')->firstOrFail()->id,
+                'customer_type' => 'Student',
+                'is_active' => true,
+            ],
+        );
     }
 }

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\Role;
 use App\Models\User;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
@@ -25,13 +27,19 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
-            'role_id' => 'required|integer|exists:roles,id',
+            'role_id' => $request->user()->isAdmin()
+                ? ['required', 'integer', Rule::exists('roles', 'id')->whereIn('name', Role::ALL)]
+                : ['prohibited'],
             'branch_id' => 'nullable|integer|exists:branches,id',
             'school_id' => 'nullable|integer|exists:schools,id',
             'customer_type' => 'nullable|in:Student,Professor,Other',
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
+
+        if (! $request->user()->isAdmin()) {
+            $validated['role_id'] = Role::where('name', Role::CUSTOMER)->firstOrFail()->id;
+        }
 
         $user = User::create($validated);
 
@@ -54,7 +62,7 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|string|email|max:255|unique:users,email,' . $id,
-            'role_id' => 'sometimes|required|integer|exists:roles,id',
+            'role_id' => ['sometimes', 'required', 'integer', Rule::exists('roles', 'id')->whereIn('name', Role::ALL)],
             'branch_id' => 'sometimes|nullable|integer|exists:branches,id',
             'school_id' => 'sometimes|nullable|integer|exists:schools,id',
             'customer_type' => 'sometimes|nullable|in:Student,Professor,Other',

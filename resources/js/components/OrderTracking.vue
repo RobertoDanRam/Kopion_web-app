@@ -10,7 +10,7 @@
 
             <!-- 3. Short Instruction -->
             <p class="instruction">
-                Enter your Customer Number and Invoice Number (Order ID) below to check the current status of your order.
+                Enter your Customer Number and Invoice Number below to check the current status of your order.
             </p>
 
             <form @submit.prevent="checkOrderStatus" class="tracking-form">
@@ -28,12 +28,12 @@
 
                 <!-- 5. Invoice Number Field -->
                 <div class="form-group">
-                    <label for="invoiceNumber">Invoice Number (Order ID)</label>
+                    <label for="invoiceNumber">Invoice Number</label>
                     <input
                         id="invoiceNumber"
-                        type="number"
+                        type="text"
                         v-model="invoiceNumber"
-                        placeholder="e.g., 51"
+                        maxlength="255"
                         required
                     />
                 </div>
@@ -58,13 +58,6 @@
                     </span>
                 </div>
 
-                <div class="result-details">
-                    <p><strong>Invoice Number:</strong> {{ orderResult.invoice_number }}</p>
-                    <p><strong>Order ID:</strong> #{{ orderResult.id }}</p>
-                    <p><strong>Customer ID:</strong> {{ orderResult.user_id }}</p>
-                    <p><strong>Branch ID:</strong> {{ orderResult.branch_id }}</p>
-                    <p><strong>Total Amount:</strong> ${{ Number(orderResult.total_amount).toFixed(2) }}</p>
-                </div>
             </div>
         </div>
     </div>
@@ -99,20 +92,18 @@ export default {
             this.loading = true;
 
             try {
-                // Consulta real a tu endpoint GET /api/orders/{id}
-                const response = await axios.get(`/api/orders/${this.invoiceNumber}`);
-                const order = response.data.data ? response.data.data : response.data;
+                const response = await axios.get('/api/order-tracking', {
+                    headers: { Accept: 'application/json' },
+                    params: {
+                        customer_number: this.customerNumber,
+                        invoice_number: this.invoiceNumber
+                    }
+                });
 
-                // Valida que la orden pertenezca al Customer Number (user_id) ingresado
-                if (String(order.user_id) !== String(this.customerNumber)) {
-                    this.error = 'The Customer Number does not match this order.';
-                    return;
-                }
-
-                this.orderResult = order;
+                this.orderResult = response.data;
             } catch (err) {
                 if (err.response && err.response.status === 404) {
-                    this.error = 'Order not found or it has been archived. Please verify your Invoice Number.';
+                    this.error = 'Order not found or it has been archived. Please verify both numbers.';
                 } else {
                     this.error = 'Unable to connect to the server. Make sure Laravel is running.';
                 }

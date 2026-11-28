@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Order;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
@@ -26,6 +27,8 @@ class OrderController extends Controller
             'total_amount' => 'required|numeric|min:0',
             'status' => 'in:Pending,Completed,Cancelled'
         ]);
+
+        $validated['invoice_number'] ??= (string) Str::uuid();
 
         $order = Order::create($validated);
         return response()->json($order, 201);
@@ -72,6 +75,18 @@ class OrderController extends Controller
     }
 
     // 7. Listar órdenes archivadas (GET /api/orders/archived)
+    public function track(Request $request)
+    {
+        $validated = $request->validate([
+            'customer_number' => ['required', 'integer', 'min:1'],
+            'invoice_number' => ['required', 'string', 'max:255'],
+        ]);
+
+        return Order::where('user_id', $validated['customer_number'])
+            ->where('invoice_number', $validated['invoice_number'])
+            ->firstOrFail(['status']);
+    }
+
     public function archived()
     {
         // onlyTrashed() trae únicamente las órdenes que sufrieron borrado lógico

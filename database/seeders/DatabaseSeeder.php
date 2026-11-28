@@ -2,39 +2,29 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\Role;
 use App\Models\Branch;
-use App\Models\School;
 use App\Models\Order;
+use App\Models\School;
+use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Llenar catálogos dependientes
-        Role::insert([
-            ['name' => 'Admin'], 
-            ['name' => 'Editor'], 
-            ['name' => 'Employee'], 
-            ['name' => 'Customer']
-        ]);
+        $this->call(RoleSeeder::class);
 
-        Branch::insert([
-            ['name' => 'Kopion CECyT', 'branch_type' => 'Stationery'],
-            ['name' => 'Kopion ESCA', 'branch_type' => 'Stationery'],
-            ['name' => 'La Capital del Cafe', 'branch_type' => 'Cafeteria']
-        ]);
+        foreach ([
+            ['ESCA Santo Tomas', 'Kopion ESCA', 'Stationery'],
+            ['CECyT 1', 'Kopion CECyT', 'Stationery'],
+            ['ESE Santo Tomas', 'La Capital del Cafe', 'Cafeteria'],
+        ] as [$school, $branch, $type]) {
+            School::firstOrCreate(['name' => $school]);
+            Branch::updateOrCreate(['name' => $branch], ['branch_type' => $type]);
+        }
 
-        School::insert([
-            ['name' => 'CECyT 1'], 
-            ['name' => 'ESCA Santo Tomas']
-        ]);
-
-        // 2. Ejecutar el seeder de tus 3 usuarios
-        $this->call(UserSeeder::class);
-
-        // 3. Crear 50 órdenes falsas con el Factory
-        Order::factory(50)->create();
+        if (app()->environment('local', 'testing') && ! Order::withTrashed()->exists()) {
+            $this->call(UserSeeder::class);
+            Order::factory(50)->create();
+        }
     }
 }

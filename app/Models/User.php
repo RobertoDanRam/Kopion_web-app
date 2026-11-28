@@ -55,12 +55,12 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role?->name === 'Admin';
+        return $this->role?->name === Role::ADMIN;
     }
 
     public function isCustomer(): bool
     {
-        return $this->role?->name === 'Customer' || (int) $this->role_id === 3;
+        return $this->role?->name === Role::CUSTOMER;
     }
 
     public function hasAnyRole(array $roles): bool

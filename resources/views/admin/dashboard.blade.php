@@ -29,34 +29,34 @@
     </h2>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        @if ($roleName === 'Admin')
+        @if ($user->isAdmin())
             <a href="{{ route('admin.users.index') }}" class="block bg-white hover:border-[#6f4e37] border border-[#e0d6cc] rounded-xl p-6 shadow-sm transition">
-                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#2c241e] text-[#faf8f5] mb-3">Admin Only</span>
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#2c241e] text-[#faf8f5] mb-3">{{ \App\Models\Role::ADMIN }} Only</span>
                 <h3 class="text-lg font-bold text-[#2c241e]">User & Role Management</h3>
-                <p class="text-sm text-[#7c6655] mt-1">Register new employees, assign roles, edit profiles, and activate or deactivate accounts.</p>
+                <p class="text-sm text-[#7c6655] mt-1">Register users, assign roles, edit profiles, and activate or deactivate accounts.</p>
                 <p class="text-xs font-bold text-[#6f4e37] mt-4">Active Staff: {{ $stats['active_employees'] }} →</p>
             </a>
 
             <a href="{{ route('modules.approvals') }}" class="block bg-white hover:border-[#6f4e37] border border-[#e0d6cc] rounded-xl p-6 shadow-sm transition">
-                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#2c241e] text-[#faf8f5] mb-3">Admin Only</span>
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#2c241e] text-[#faf8f5] mb-3">{{ \App\Models\Role::ADMIN }} Only</span>
                 <h3 class="text-lg font-bold text-[#2c241e]">One-Click Approvals & Finances</h3>
                 <p class="text-sm text-[#7c6655] mt-1">Authorize inventory restock requests, cash vouchers, and global branch cutoffs.</p>
                 <p class="text-xs font-bold text-[#6f4e37] mt-4">Open Module →</p>
             </a>
         @endif
 
-        @if (in_array($roleName, ['Admin', 'Editor']))
+        @if ($user->hasAnyRole(\App\Models\Role::INVENTORY))
             <a href="{{ route('modules.inventory') }}" class="block bg-white hover:border-[#6f4e37] border border-[#e0d6cc] rounded-xl p-6 shadow-sm transition">
-                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#6f4e37] text-white mb-3">Admin & Editor</span>
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#6f4e37] text-white mb-3">{{ implode(' & ', \App\Models\Role::INVENTORY) }}</span>
                 <h3 class="text-lg font-bold text-[#2c241e]">Smart Inventory & Catalog</h3>
                 <p class="text-sm text-[#7c6655] mt-1">Manage stationery/cafeteria products, internal store supplies, prices, and promotions.</p>
                 <p class="text-xs font-bold text-[#6f4e37] mt-4">Open Module →</p>
             </a>
         @endif
 
-        @if (in_array($roleName, ['Admin', 'Collaborator']))
+        @if ($user->hasAnyRole(\App\Models\Role::SALES))
             <a href="{{ route('modules.smart-print') }}" class="block bg-white hover:border-[#6f4e37] border border-[#e0d6cc] rounded-xl p-6 shadow-sm transition">
-                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#e6ddd3] text-[#2c241e] mb-3">Admin & Collaborator</span>
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#e6ddd3] text-[#2c241e] mb-3">{{ implode(' & ', \App\Models\Role::SALES) }}</span>
                 <h3 class="text-lg font-bold text-[#2c241e]">Smart-Print Queue & Orders</h3>
                 <p class="text-sm text-[#7c6655] mt-1">Process printing jobs, update order statuses, capture sales, and track branch attendance.</p>
                 <p class="text-xs font-bold text-[#6f4e37] mt-4">Total Orders: {{ $stats['total_orders'] }} →</p>

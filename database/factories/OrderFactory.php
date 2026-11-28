@@ -2,29 +2,24 @@
 
 namespace Database\Factories;
 
-use Illuminate\Database\Eloquent\Factories\Factory;
-use App\Models\User;
 use App\Models\Branch;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 class OrderFactory extends Factory
 {
     public function definition(): array
     {
         return [
-            // Asigna a un cliente aleatorio 
-            'user_id' => User::where('role_id', 4)->inRandomOrder()->first()->id ?? 3,
-
-            // Asigna a un empleado/admin aleatorio (Roles 1, 2, 3)
-            'employee_id' => User::whereIn('role_id', [1, 2, 3])->inRandomOrder()->first()->id ?? 1,
-
-            // Asigna una sucursal 
-            'branch_id' => Branch::inRandomOrder()->first()->id ?? 1,
-
-            // Faker genera un monto total entre $10 y $1000 con 2 decimales
-            'total_amount' => $this->faker->randomFloat(2, 10, 1000),
-
-            // Faker elige un estado aleatorio de la lista
-            'status' => $this->faker->randomElement(['Pending', 'Completed', 'Cancelled']),
+            'invoice_number' => (string) Str::uuid(),
+            'user_id' => User::whereRelation('role', 'name', Role::CUSTOMER)->inRandomOrder()->firstOrFail()->id,
+            'employee_id' => User::whereHas('role', fn ($query) => $query->whereIn('name', Role::STAFF))
+                ->inRandomOrder()->value('id'),
+            'branch_id' => Branch::inRandomOrder()->firstOrFail()->id,
+            'total_amount' => fake()->randomFloat(2, 10, 1000),
+            'status' => fake()->randomElement(['Pending', 'Completed', 'Cancelled']),
         ];
     }
 }

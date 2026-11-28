@@ -6,10 +6,10 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
             <h1 class="text-2xl font-bold text-[#2c241e]">User & Role Management</h1>
-            <p class="text-sm text-[#7c6655]">Only Administrators can register employees, edit details, assign roles, or change account status.</p>
+            <p class="text-sm text-[#7c6655]">Only Administrators can register users, edit details, assign roles, or change account status.</p>
         </div>
         <button onclick="openCreateModal()" class="bg-[#6f4e37] hover:bg-[#5a3e2b] text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition cursor-pointer">
-            + Register New Employee
+            + Register New User
         </button>
     </div>
 
@@ -57,9 +57,9 @@
                         <td class="py-3 px-4">
                             @php
                                 $badgeColor = match($user->role?->name) {
-                                    'Admin' => 'bg-[#2c241e] text-[#faf8f5]',
-                                    'Editor' => 'bg-[#6f4e37] text-white',
-                                    'Collaborator' => 'bg-[#e6ddd3] text-[#2c241e]',
+                                    \App\Models\Role::ADMIN => 'bg-[#2c241e] text-[#faf8f5]',
+                                    \App\Models\Role::EDITOR => 'bg-[#6f4e37] text-white',
+                                    \App\Models\Role::COLLABORATOR => 'bg-[#e6ddd3] text-[#2c241e]',
                                     default => 'bg-[#f5f1ea] text-[#7c6655] border border-[#d7ccc8]',
                                 };
                             @endphp
@@ -76,14 +76,12 @@
                             @endif
                         </td>
                         <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-                            @if (! $user->isCustomer())
-                                <button
-                                    onclick='openEditModal(@json($user))'
-                                    class="text-xs font-semibold px-3 py-1.5 rounded bg-[#ebe3d8] hover:bg-[#dfd3c3] text-[#2c241e] cursor-pointer"
-                                >
-                                    Edit
-                                </button>
-                            @endif
+                            <button
+                                onclick='openEditModal(@json($user))'
+                                class="text-xs font-semibold px-3 py-1.5 rounded bg-[#ebe3d8] hover:bg-[#dfd3c3] text-[#2c241e] cursor-pointer"
+                            >
+                                Edit
+                            </button>
 
                             @if ($user->id !== auth()->id())
                                 <form method="POST" action="{{ route('admin.users.toggle', $user) }}" class="inline">
@@ -109,7 +107,7 @@
     {{-- Modal Crear Empleado --}}
     <div id="createModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-[#e0d6cc] border-t-4 border-t-[#6f4e37]">
-            <h2 class="text-lg font-bold text-[#2c241e] mb-4">Register New Employee</h2>
+            <h2 class="text-lg font-bold text-[#2c241e] mb-4">Register New User</h2>
             <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
                 @csrf
                 <div>
@@ -127,7 +125,7 @@
                 <div>
                     <label class="block text-sm font-semibold text-[#3e2723] mb-1">Assigned Role</label>
                     <select name="role_id" required class="w-full rounded-lg border border-[#d7ccc8] bg-[#faf8f5] px-3 py-2 text-sm focus:bg-white focus:outline-none focus:border-[#6f4e37]">
-                        @foreach ($employeeRoles as $role)
+                        @foreach ($availableRoles as $role)
                             <option value="{{ $role->id }}">{{ $role->name }}</option>
                         @endforeach
                     </select>
@@ -143,7 +141,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModals()" class="px-4 py-2 text-sm rounded-lg border border-[#d7ccc8] text-[#5c493b] hover:bg-[#f5f1ea] cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-[#6f4e37] hover:bg-[#5a3e2b] text-white font-semibold cursor-pointer">Save Employee</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-[#6f4e37] hover:bg-[#5a3e2b] text-white font-semibold cursor-pointer">Save User</button>
                 </div>
             </form>
         </div>
@@ -152,7 +150,7 @@
     {{-- Modal Editar Empleado --}}
     <div id="editModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
         <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-[#e0d6cc] border-t-4 border-t-[#6f4e37]">
-            <h2 class="text-lg font-bold text-[#2c241e] mb-4">Edit Employee</h2>
+            <h2 class="text-lg font-bold text-[#2c241e] mb-4">Edit User</h2>
             <form id="editForm" method="POST" class="space-y-4">
                 @csrf
                 @method('PUT')
@@ -171,7 +169,7 @@
                 <div>
                     <label class="block text-sm font-semibold text-[#3e2723] mb-1">Assigned Role</label>
                     <select id="edit_role_id" name="role_id" required class="w-full rounded-lg border border-[#d7ccc8] bg-[#faf8f5] px-3 py-2 text-sm focus:bg-white focus:outline-none focus:border-[#6f4e37]">
-                        @foreach ($employeeRoles as $role)
+                        @foreach ($availableRoles as $role)
                             <option value="{{ $role->id }}">{{ $role->name }}</option>
                         @endforeach
                     </select>
@@ -187,7 +185,7 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModals()" class="px-4 py-2 text-sm rounded-lg border border-[#d7ccc8] text-[#5c493b] hover:bg-[#f5f1ea] cursor-pointer">Cancel</button>
-                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-[#6f4e37] hover:bg-[#5a3e2b] text-white font-semibold cursor-pointer">Update Employee</button>
+                    <button type="submit" class="px-4 py-2 text-sm rounded-lg bg-[#6f4e37] hover:bg-[#5a3e2b] text-white font-semibold cursor-pointer">Update User</button>
                 </div>
             </form>
         </div>
