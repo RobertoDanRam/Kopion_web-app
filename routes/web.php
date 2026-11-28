@@ -1,11 +1,13 @@
 <?php
 
-use App\Models\Role;
-use App\Http\Controllers\Auth\EmployeeLoginController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\OrderManagementController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\Auth\EmployeeLoginController;
+use App\Models\Role;
+use Illuminate\Support\Facades\Route;
 
-// Pantalla pública de rastreo de pedidos (Vue 3)
+// Pantalla pública de rastreo de pedidos (Fase 1)
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
@@ -21,26 +23,57 @@ Route::post('/logout', [EmployeeLoginController::class, 'logout'])
     ->name('logout');
 
 // Panel Administrativo (Solo empleados activos: Admin, Editor, Collaborator)
-Route::middleware(['auth', 'role:'.implode(',', Role::STAFF)])->group(function () {
+Route::middleware(['auth', 'role:' . implode(',', Role::STAFF)])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/modules/smart-print', [DashboardController::class, 'smartPrint'])
-        ->middleware('role:'.implode(',', Role::SALES))
+    // Redirige la ruta anterior de smart-print al módulo completo de órdenes
+    Route::get('/modules/smart-print', fn () => redirect()->route('orders.index'))
+        ->middleware('role:' . implode(',', Role::SALES))
         ->name('modules.smart-print');
 
     Route::get('/modules/inventory', [DashboardController::class, 'inventory'])
-        ->middleware('role:'.implode(',', Role::INVENTORY))
+        ->middleware('role:' . implode(',', Role::INVENTORY))
         ->name('modules.inventory');
 
     Route::get('/modules/approvals', [DashboardController::class, 'approvals'])
-        ->middleware('role:'.Role::ADMIN)
+        ->middleware('role:' . Role::ADMIN)
         ->name('modules.approvals');
+
+    // Módulo de Gestión de Órdenes (Admin y Collaborator)
+    Route::prefix('orders')
+        ->name('orders.')
+        ->middleware('role:' . implode(',', Role::SALES))
+        ->group(function () {
+            Route::get('/', [OrderManagementController::class, 'index'])->name('index');
+            Route::get('/create', [OrderManagementController::class, 'create'])->name('create');
+            Route::post('/', [OrderManagementController::class, 'store'])->name('store');
+
+            // Rutas exclusivas de Admin para borrado lógico y papelera
+            Route::middleware('role:' . Role::ADMIN)->group(function () {
+                Route::get('/deleted', [OrderManagementController::class, 'deleted'])->name('deleted');
+                Route::delete('/{order}', [OrderManagementController::class, 'destroy'])->name('destroy');
+                Route::patch('/{order}/restore', [OrderManagementController::class, 'restore'])
+                    ->withTrashed()
+                    ->name('restore');
+            });
+
+            // Ver y editar (con withTrashed para que Admin también pueda ver/editar eliminadas)
+            Route::get('/{order}', [OrderManagementController::class, 'show'])
+                ->withTrashed()
+                ->name('show');
+            Route::get('/{order}/edit', [OrderManagementController::class, 'edit'])
+                ->withTrashed()
+                ->name('edit');
+            Route::put('/{order}', [OrderManagementController::class, 'update'])
+                ->withTrashed()
+                ->name('update');
+        });
 });
 
 // Gestión de Usuarios (EXCLUSIVO para Admin)
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'role:'.Role::ADMIN])
+    ->middleware(['auth', 'role:' . Role::ADMIN])
     ->group(function () {
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');

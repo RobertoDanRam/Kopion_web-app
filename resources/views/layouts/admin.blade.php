@@ -39,8 +39,14 @@
                     @endif
 
                     @if ($currentUser->hasAnyRole(\App\Models\Role::SALES))
-                        <a href="{{ route('modules.smart-print') }}" class="transition {{ request()->routeIs('modules.smart-print') ? 'text-[#e6ccb2] font-semibold underline underline-offset-4' : 'text-[#d6ccc2] hover:text-white' }}">
-                            Smart-Print Orders
+                        <a href="{{ route('orders.index') }}" class="transition {{ request()->routeIs('orders.index', 'orders.create', 'orders.show', 'orders.edit') ? 'text-[#e6ccb2] font-semibold underline underline-offset-4' : 'text-[#d6ccc2] hover:text-white' }}">
+                            Orders
+                        </a>
+                    @endif
+
+                    @if ($currentUser->isAdmin())
+                        <a href="{{ route('orders.deleted') }}" class="transition {{ request()->routeIs('orders.deleted') ? 'text-[#e6ccb2] font-semibold underline underline-offset-4' : 'text-[#d6ccc2] hover:text-white' }}">
+                            Deleted Orders
                         </a>
                     @endif
                 </div>

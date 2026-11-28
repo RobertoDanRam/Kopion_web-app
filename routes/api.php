@@ -11,12 +11,14 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::middleware('role:'.Role::ADMIN)->group(function () {
         Route::apiResource('users', UserController::class)->except('store');
         Route::get('orders/archived', [OrderController::class, 'archived']);
-        Route::delete('orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
+        Route::delete('orders/{order}', [OrderController::class, 'destroy'])->name('api.orders.destroy');
     });
 
     Route::middleware('role:'.implode(',', Role::SALES))->group(function () {
         Route::post('users', [UserController::class, 'store'])->name('users.store');
         Route::get('orders/invoice/{invoice}', [OrderController::class, 'searchByInvoice']);
-        Route::apiResource('orders', OrderController::class)->except('destroy');
+        Route::name('api.')->group(function () {
+            Route::apiResource('orders', OrderController::class)->except('destroy');
+        });
     });
 });

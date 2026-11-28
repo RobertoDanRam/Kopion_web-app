@@ -55,7 +55,7 @@
         @endif
 
         @if ($user->hasAnyRole(\App\Models\Role::SALES))
-            <a href="{{ route('modules.smart-print') }}" class="block bg-white hover:border-[#6f4e37] border border-[#e0d6cc] rounded-xl p-6 shadow-sm transition">
+            <a href="{{ route('orders.index') }}" class="block bg-white hover:border-[#6f4e37] border border-[#e0d6cc] rounded-xl p-6 shadow-sm transition">
                 <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#e6ddd3] text-[#2c241e] mb-3">{{ implode(' & ', \App\Models\Role::SALES) }}</span>
                 <h3 class="text-lg font-bold text-[#2c241e]">Smart-Print Queue & Orders</h3>
                 <p class="text-sm text-[#7c6655] mt-1">Process printing jobs, update order statuses, capture sales, and track branch attendance.</p>
