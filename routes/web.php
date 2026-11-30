@@ -4,13 +4,19 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderManagementController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Auth\EmployeeLoginController;
+use App\Http\Controllers\OrderLifecycleController;
+use App\Http\Controllers\PublicOrderTrackingController;
 use App\Models\Role;
 use Illuminate\Support\Facades\Route;
 
-// Pantalla pública de rastreo de pedidos (Fase 1)
+// Pantalla pública de inicio (Fase 1)
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
+
+// Pantalla pública de rastreo de pedidos (Activity 12 + Activity 15)
+Route::get('/track', [PublicOrderTrackingController::class, 'index'])
+    ->name('orders.track');
 
 // Autenticación exclusiva para empleados (SIN registro público)
 Route::middleware('guest')->group(function () {
@@ -38,6 +44,15 @@ Route::middleware(['auth', 'role:' . implode(',', Role::STAFF)])->group(function
     Route::get('/modules/approvals', [DashboardController::class, 'approvals'])
         ->middleware('role:' . Role::ADMIN)
         ->name('modules.approvals');
+
+    // Activity 15: Ciclo de Vida de Órdenes (Admin, Editor y Collaborator)
+    // Va ARRIBA del grupo /orders para que /orders/lifecycle no choque con /orders/{order}
+    Route::get('/orders/lifecycle', [OrderLifecycleController::class, 'index'])
+        ->name('orders.lifecycle');
+    Route::patch('/orders/{order}/advance', [OrderLifecycleController::class, 'advance'])
+        ->name('orders.lifecycle.advance');
+    Route::patch('/orders/{order}/shortage', [OrderLifecycleController::class, 'flagShortage'])
+        ->name('orders.lifecycle.shortage');
 
     // Módulo de Gestión de Órdenes (Admin y Collaborator)
     Route::prefix('orders')

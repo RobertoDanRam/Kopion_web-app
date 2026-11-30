@@ -12,7 +12,15 @@
                 Kopion & La Capital del Café — Administrative Operations Panel
             </p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('orders.lifecycle') }}"
+               class="px-4 py-1.5 rounded-lg bg-[#6f4e37] hover:bg-[#4a2c18] text-white text-sm font-semibold transition">
+                Order Lifecycle Board →
+            </a>
+            <a href="{{ route('orders.track') }}" target="_blank"
+               class="px-3.5 py-1.5 rounded-lg bg-[#f5f1ea] hover:bg-[#e6ddd3] border border-[#d7ccc8] text-[#4a2c18] text-sm font-medium transition">
+                Public Tracking
+            </a>
             <span class="px-3.5 py-1.5 rounded-lg bg-[#2c241e] text-[#faf8f5] text-sm font-semibold">
                 Role: {{ $roleName }}
             </span>
@@ -29,6 +37,15 @@
     </h2>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        @if ($user->hasAnyRole(\App\Models\Role::STAFF))
+            <a href="{{ route('orders.lifecycle') }}" class="block bg-white hover:border-[#6f4e37] border-2 border-[#6f4e37]/40 rounded-xl p-6 shadow-sm transition">
+                <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#6f4e37] text-white mb-3">All Staff Workflow</span>
+                <h3 class="text-lg font-bold text-[#2c241e]">Order Lifecycle Board</h3>
+                <p class="text-sm text-[#7c6655] mt-1">Track and advance orders strictly by role: Ordered → In process → In route → Delivered.</p>
+                <p class="text-xs font-bold text-[#6f4e37] mt-4">Open Lifecycle Board ({{ $stats['total_orders'] }} Orders) →</p>
+            </a>
+        @endif
+
         @if ($user->isAdmin())
             <a href="{{ route('admin.users.index') }}" class="block bg-white hover:border-[#6f4e37] border border-[#e0d6cc] rounded-xl p-6 shadow-sm transition">
                 <span class="inline-block text-xs font-semibold px-2.5 py-1 rounded bg-[#2c241e] text-[#faf8f5] mb-3">{{ \App\Models\Role::ADMIN }} Only</span>
