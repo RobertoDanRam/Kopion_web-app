@@ -80,6 +80,8 @@ A RESTful API was developed for the centralized management of **Users** and **Or
 
 ---
 
+---
+
 ## 🇪🇸 Tecnologías Utilizadas
 
 * **Backend:** PHP 8.3+ (rama 8.x), Laravel 13 y Eloquent ORM.
@@ -218,4 +220,32 @@ Inside Tinker, create the user assigned to the `Admin` role with a hashed passwo
 
 * **Admin (Dirección / Administración):** Acceso completo al panel administrativo, gestión de usuarios y roles, creación y edición de órdenes, borrado lógico (*Soft Deletes*), restauración de órdenes archivadas y autorización de cualquier transición del ciclo de vida.
 * **Editor (Inventario y Producción):** Gestiona la preparación de pedidos en el tablero de ciclo de vida (*Order Lifecycle Board*). Puede avanzar órdenes de **Ordered → In process → In route** y reportar faltantes de insumos. No puede crear órdenes, eliminarlas ni confirmar la entrega final.
-* **Collaborator (Ventas de Mostrador y Entrega):** Registra nuevas órdenes (asignadas automáticamente a **Ordered**) y confirma la entrega
+* **Collaborator (Ventas de Mostrador y Entrega):** Registra nuevas órdenes (asignadas automáticamente a **Ordered**) y confirma la entrega final al cliente (**In route → Delivered**). No puede modificar etapas de producción/almacén ni administrar usuarios.
+* **Cliente Público (Sin inicio de sesión):** Consulta el estado de su orden en tiempo real desde la pantalla pública ingresando su **Customer Number** e **Invoice Number**, resguardando datos personales conforme a la LFPDPPP.
+
+## 🇬🇧 User Roles & Permissions (RBAC)
+
+* **Admin (Management / Administration):** Full access to the administrative dashboard, user and role management, order creation and editing, logical deletion (*Soft Deletes*), restoration of archived orders, and authorization of any lifecycle transition.
+* **Editor (Inventory & Production):** Manages order preparation on the Order Lifecycle Board. Can advance orders from **Ordered → In process → In route** and log supply shortages. Cannot create orders, delete orders, or confirm final delivery.
+* **Collaborator (Counter Sales & Delivery):** Registers new customer orders (automatically set to **Ordered**) and confirms final handoff to the customer (**In route → Delivered**). Cannot modify warehouse/production stages or manage users.
+* **Public Customer (No Login Required):** Consults real-time order status through the public tracking portal using their **Customer Number** and **Invoice Number**, safeguarding personal data under LFPDPPP guidelines.
+
+---
+
+## 🇪🇸 Ciclo de Vida de la Orden
+
+Cada orden sigue un flujo secuencial estricto de 4 etapas controlado por permisos de rol:
+
+1. **Ordered:** Estado inicial asignado automáticamente cuando un **Collaborator** (o **Admin**) registra una nueva orden.
+2. **In process:** Actualizado por un **Editor** (o **Admin**) al iniciar la producción o preparación del pedido (impresión, engargolado o armado).
+3. **In route:** Actualizado por un **Editor** (o **Admin**) cuando el pedido está terminado y listo para entrega en mostrador o traslado dentro del plantel.
+4. **Delivered:** Estado final confirmado por un **Collaborator** (o **Admin**) al realizar la entrega al cliente. Una vez completado, el estatus final **Delivered** y su registro de actualización se reflejan de inmediato en la pantalla pública de rastreo.
+
+## 🇬🇧 Order Lifecycle
+
+Every order follows a strict sequential 4-stage workflow enforced by role-based permissions:
+
+1. **Ordered:** Initial status automatically assigned when a **Collaborator** (or **Admin**) creates a new order.
+2. **In process:** Updated by an **Editor** (or **Admin**) once production or preparation begins (printing, binding, or assembling items).
+3. **In route:** Updated by an **Editor** (or **Admin**) when the order is completed and ready for counter pickup or dispatched for campus delivery.
+4. **Delivered:** Final status confirmed by a **Collaborator** (or **Admin**) upon customer handoff. Once completed, the final **Delivered** status and timestamp are immediately visible on the Public Customer Tracking screen.
