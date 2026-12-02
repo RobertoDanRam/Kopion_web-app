@@ -27,19 +27,13 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
-            'role_id' => $request->user()->isAdmin()
-                ? ['required', 'integer', Rule::exists('roles', 'id')->whereIn('name', Role::ALL)]
-                : ['prohibited'],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->whereIn('name', Role::ALL)],
             'branch_id' => 'nullable|integer|exists:branches,id',
             'school_id' => 'nullable|integer|exists:schools,id',
             'customer_type' => 'nullable|in:Student,Professor,Other',
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
-
-        if (! $request->user()->isAdmin()) {
-            $validated['role_id'] = Role::where('name', Role::CUSTOMER)->firstOrFail()->id;
-        }
 
         $user = User::create($validated);
 
@@ -79,9 +73,10 @@ class UserController extends Controller
     }
 
     // Cambiar el estado del usuario a inactivo (DELETE)
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $user = User::findOrFail($id);
+        abort_if($request->user()->is($user), 403, 'You cannot deactivate your own Administrator account.');
         
         // Cambiamos el estado a inactivo en lugar de borrarlo físicamente
         $user->update(['is_active' => false]); 

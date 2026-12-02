@@ -8,11 +8,7 @@
             <div>
                 <h1 class="text-2xl font-bold text-[#2c241e]">Edit Order {{ $order->invoice_number }}</h1>
                 <p class="text-sm text-[#7c6655] mt-1">
-                    @if ($canEditAllFields)
-                        Admin permissions: you may modify all fields of this order.
-                    @else
-                        Collaborator permissions: you may update status, delivery address, total amount, and notes.
-                    @endif
+                    Use the Order Lifecycle board to advance the status.
                 </p>
             </div>
             <a href="{{ route('orders.show', $order) }}"
@@ -50,15 +46,9 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Order Status *</label>
-                    <select name="status" required
-                            class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm bg-white font-semibold focus:outline-none focus:border-[#6f4e37]">
-                        @foreach ($statuses as $status)
-                            <option value="{{ $status }}" @selected(old('status', $order->status) === $status)>
-                                {{ $status }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1" for="order-status">Order Status</label>
+                    <input id="order-status" value="{{ $order->status }}" readonly
+                           class="w-full rounded-lg border border-[#d7ccc8] bg-[#f5f1ea] px-3 py-2 text-sm">
                 </div>
             </div>
 
@@ -67,23 +57,21 @@
                     <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Customer / Company Name</label>
                     <input type="text" name="customer_name"
                            value="{{ old('customer_name', $order->customer_name) }}"
-                           @disabled(! $canEditAllFields)
-                           class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm {{ $canEditAllFields ? 'focus:outline-none focus:border-[#6f4e37]' : 'bg-[#f5f1ea] text-[#7c6655]' }}">
+                           class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm focus:outline-none focus:border-[#6f4e37]">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Unique Customer Number</label>
                     <input type="text" name="customer_number"
                            value="{{ old('customer_number', $order->customer_number) }}"
-                           @disabled(! $canEditAllFields)
-                           class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm {{ $canEditAllFields ? 'focus:outline-none focus:border-[#6f4e37]' : 'bg-[#f5f1ea] text-[#7c6655]' }}">
+                           class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm focus:outline-none focus:border-[#6f4e37]">
                 </div>
             </div>
 
             <div>
                 <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Customer Fiscal Information</label>
-                <textarea name="fiscal_info" rows="2" @disabled(! $canEditAllFields)
-                          class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm {{ $canEditAllFields ? 'focus:outline-none focus:border-[#6f4e37]' : 'bg-[#f5f1ea] text-[#7c6655]' }}">{{ old('fiscal_info', $order->fiscal_info) }}</textarea>
+                <textarea name="fiscal_info" rows="2"
+                          class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm focus:outline-none focus:border-[#6f4e37]">{{ old('fiscal_info', $order->fiscal_info) }}</textarea>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -91,14 +79,13 @@
                     <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Date & Time of Order</label>
                     <input type="datetime-local" name="ordered_at"
                            value="{{ old('ordered_at', optional($order->ordered_at ?? $order->created_at)->format('Y-m-d\TH:i')) }}"
-                           @disabled(! $canEditAllFields)
-                           class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm {{ $canEditAllFields ? 'focus:outline-none focus:border-[#6f4e37]' : 'bg-[#f5f1ea] text-[#7c6655]' }}">
+                           class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm focus:outline-none focus:border-[#6f4e37]">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Branch</label>
-                    <select name="branch_id" @disabled(! $canEditAllFields)
-                            class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm {{ $canEditAllFields ? 'bg-white focus:outline-none focus:border-[#6f4e37]' : 'bg-[#f5f1ea] text-[#7c6655]' }}">
+                    <select name="branch_id"
+                            class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#6f4e37]">
                         @foreach ($branches as $branch)
                             <option value="{{ $branch->id }}" @selected(old('branch_id', $order->branch_id) == $branch->id)>
                                 {{ $branch->name }} ({{ $branch->branch_type }})
@@ -123,20 +110,18 @@
                            class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm focus:outline-none focus:border-[#6f4e37]">
                 </div>
 
-                @if ($canEditAllFields)
-                    <div>
-                        <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Linked Customer Account</label>
-                        <select name="user_id"
-                                class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#6f4e37]">
-                            <option value="">— None —</option>
-                            @foreach ($customers as $customer)
-                                <option value="{{ $customer->id }}" @selected(old('user_id', $order->user_id) == $customer->id)>
-                                    {{ $customer->name }} ({{ $customer->email }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
+                <div>
+                    <label class="block text-xs font-bold uppercase text-[#7c6655] mb-1">Linked Customer Account</label>
+                    <select name="user_id"
+                            class="w-full rounded-lg border border-[#d7ccc8] px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#6f4e37]">
+                        <option value="">— None —</option>
+                        @foreach ($customers as $customer)
+                            <option value="{{ $customer->id }}" @selected(old('user_id', $order->user_id) == $customer->id)>
+                                {{ $customer->name }} ({{ $customer->email }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
             </div>
 
             <div>

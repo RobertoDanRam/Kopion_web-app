@@ -20,7 +20,7 @@ class CheckRole
 
         $user->loadMissing('role');
 
-        if (! $user->is_active || ! $user->hasAnyRole(Role::STAFF)) {
+        if (! $user->is_active) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -30,7 +30,7 @@ class CheckRole
             ]);
         }
 
-        if (! empty($roles) && ! $user->hasAnyRole($roles)) {
+        if (! $user->hasAnyRole(Role::STAFF) || (! empty($roles) && ! $user->hasAnyRole($roles))) {
             abort(403, 'Unauthorized: Your role (' . ($user->role?->name ?? 'None') . ') cannot access this section.');
         }
 

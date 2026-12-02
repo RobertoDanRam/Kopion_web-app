@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Branch;
+use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -19,7 +20,7 @@ class OrderFactory extends Factory
                 ->inRandomOrder()->value('id'),
             'branch_id' => Branch::inRandomOrder()->firstOrFail()->id,
             'total_amount' => fake()->randomFloat(2, 10, 1000),
-            'status' => fake()->randomElement(['Pending', 'Completed', 'Cancelled']),
+            'status' => fake()->randomElement(Order::STATUSES),
         ];
     }
 }

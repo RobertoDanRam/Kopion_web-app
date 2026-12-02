@@ -34,10 +34,6 @@ class OrderLifecycleController extends Controller
         $user = Auth::user();
         $roleKey = $this->resolveRoleKey($user);
 
-        if ($roleKey === 'customer') {
-            return redirect()->route('orders.track');
-        }
-
         $query = Order::query()->latest();
 
         if (method_exists(Order::class, 'branch')) {
@@ -97,7 +93,7 @@ class OrderLifecycleController extends Controller
         $expectedNext = self::NEXT_STATUS[$currentStatus] ?? null;
 
         if ($expectedNext === null) {
-            return back()->with('error', "Order {$order->invoice_number} is already Delivered and cannot transition further.");
+            return back()->with('error', "Order {$order->invoice_number} cannot advance from {$currentStatus}.");
         }
 
         if ($targetStatus !== $expectedNext) {
@@ -114,23 +110,24 @@ class OrderLifecycleController extends Controller
         if (!in_array($roleKey, $allowedRoles, true)) {
             $requiredLabel = $this->getRequiredRoleLabel($transitionKey);
 
-            if ($request->expectsJson()) {
-                abort(403, "Unauthorized: Only {$requiredLabel} can perform {$transitionKey}.");
-            }
-
-            return back()->with(
-                'error',
-                "Access denied: Your role (" . $this->getRoleDisplayLabel($roleKey) . ") cannot move an order from {$currentStatus} to {$targetStatus}. Authorized role: {$requiredLabel}."
-            );
+            abort(403, "Only {$requiredLabel} can move an order from {$currentStatus} to {$targetStatus}.");
         }
 
         // 3. Apply status update and log audit note
         $timestamp = now()->format('Y-m-d H:i');
         $auditLine = "[{$timestamp}] Status changed to {$targetStatus} by {$user->name} (" . $this->getRoleDisplayLabel($roleKey) . ").";
 
-        $order->status = $targetStatus;
-        $order->notes = trim(($order->notes ? $order->notes . "\n" : '') . $auditLine);
-        $order->save();
+        $updated = Order::whereKey($order->id)
+            ->where('status', $currentStatus)
+            ->where('notes', $order->notes)
+            ->update([
+                'status' => $targetStatus,
+                'notes' => trim(($order->notes ? $order->notes . "\n" : '') . $auditLine),
+            ]);
+
+        if (! $updated) {
+            return back()->with('error', 'This order changed. Refresh the board and try again.');
+        }
 
         return back()->with(
             'success',
@@ -147,7 +144,7 @@ class OrderLifecycleController extends Controller
         $roleKey = $this->resolveRoleKey($user);
 
         if (!in_array($roleKey, ['editor', 'admin'], true)) {
-            return back()->with('error', 'Only Editor (Inventory/Catalog) or Admin can report supply shortages.');
+            abort(403, 'Only Editor or Admin can report supply shortages.');
         }
 
         if (!in_array($order->status, ['Ordered', 'In process'], true)) {
@@ -161,8 +158,14 @@ class OrderLifecycleController extends Controller
         $timestamp = now()->format('Y-m-d H:i');
         $alertNote = "[{$timestamp}] [SUPPLY ALERT - {$user->name}]: {$validated['shortage_detail']}";
 
-        $order->notes = trim(($order->notes ? $order->notes . "\n" : '') . $alertNote);
-        $order->save();
+        $updated = Order::whereKey($order->id)
+            ->where('status', $order->status)
+            ->where('notes', $order->notes)
+            ->update(['notes' => trim(($order->notes ? $order->notes . "\n" : '') . $alertNote)]);
+
+        if (! $updated) {
+            return back()->with('error', 'This order changed. Refresh the board and try again.');
+        }
 
         return back()->with('success', "Supply shortage alert logged on order {$order->invoice_number}.");
     }
@@ -170,38 +173,9 @@ class OrderLifecycleController extends Controller
     /**
      * Normalize KOPION role names / IDs into standard keys.
      */
-    private function resolveRoleKey($user): string
+    private function resolveRoleKey(\App\Models\User $user): string
     {
-        if (!$user) {
-            return 'guest';
-        }
-
-        if (method_exists($user, 'role')) {
-            $user->loadMissing('role');
-        }
-
-        $rawName = strtolower(trim((string) ($user->role->name ?? '')));
-
-        if (in_array($rawName, ['admin', 'administrator', 'administrador', 'admi'], true)) {
-            return 'admin';
-        }
-        if (in_array($rawName, ['editor', 'warehouse', 'inventory', 'inventario'], true)) {
-            return 'editor';
-        }
-        if (in_array($rawName, ['collaborator', 'colaborador', 'employee', 'empleado', 'sales', 'route'], true)) {
-            return 'collaborator';
-        }
-        if (in_array($rawName, ['customer', 'cliente', 'usuario final', 'user'], true)) {
-            return 'customer';
-        }
-
-        return match ((int) ($user->role_id ?? 0)) {
-            1 => 'admin',
-            2 => 'editor',
-            3 => 'collaborator',
-            4 => 'customer',
-            default => 'collaborator',
-        };
+        return strtolower($user->role->name);
     }
 
     private function getRoleDisplayLabel(string $roleKey): string

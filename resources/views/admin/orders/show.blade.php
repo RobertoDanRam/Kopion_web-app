@@ -25,10 +25,12 @@
                     ← Back
                 </a>
 
-                <a href="{{ route('orders.edit', $order) }}"
+                @if (auth()->user()->isAdmin())
+                    <a href="{{ route('orders.edit', $order) }}"
                    class="px-4 py-2 rounded-lg bg-[#6f4e37] hover:bg-[#4a2c18] text-white text-sm font-semibold transition">
                     Edit Order
                 </a>
+                @endif
 
                 @if (auth()->user()->isAdmin())
                     @if ($order->trashed())
@@ -55,11 +57,6 @@
             </div>
         </div>
 
-        @if (session('success'))
-            <div class="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
-                {{ session('success') }}
-            </div>
-        @endif
 
         <div class="bg-white rounded-xl shadow-sm border border-[#e0d6cc] border-t-4 border-t-[#6f4e37] p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">

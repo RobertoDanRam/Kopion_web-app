@@ -26,17 +26,7 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
-            {{ session('success') }}
-        </div>
-    @endif
 
-    @if (session('error'))
-        <div class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-medium">
-            {{ session('error') }}
-        </div>
-    @endif
 
     {{-- Barra de búsqueda y filtros --}}
     <form method="GET" action="{{ route('orders.index') }}"
@@ -142,10 +132,12 @@
                                        class="px-2.5 py-1.5 rounded-md bg-[#f5f1ea] hover:bg-[#e6ddd3] text-[#2c241e] text-xs font-semibold transition">
                                         View
                                     </a>
-                                    <a href="{{ route('orders.edit', $order) }}"
+                                    @if (auth()->user()->isAdmin())
+                                        <a href="{{ route('orders.edit', $order) }}"
                                        class="px-2.5 py-1.5 rounded-md bg-[#6f4e37] hover:bg-[#4a2c18] text-white text-xs font-semibold transition">
                                         Edit
                                     </a>
+                                    @endif
                                     @if (auth()->user()->isAdmin())
                                         <form method="POST" action="{{ route('orders.destroy', $order) }}"
                                               onsubmit="return confirm('Move order {{ $order->invoice_number }} to Deleted Orders?');">

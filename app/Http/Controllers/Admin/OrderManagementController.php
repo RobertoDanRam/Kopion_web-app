@@ -8,7 +8,6 @@ use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class OrderManagementController extends Controller
 {
@@ -82,72 +81,43 @@ class OrderManagementController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
-    public function edit(Request $request, Order $order)
+    public function edit(Order $order)
     {
-        if ($order->trashed() && ! $request->user()->isAdmin()) {
-            abort(403, 'Only Administrators can edit deleted orders.');
-        }
-
         return view('admin.orders.edit', [
             'order' => $order,
-            'statuses' => Order::STATUSES,
             'branches' => Branch::orderBy('id')->get(),
             'customers' => User::whereRelation('role', 'name', Role::CUSTOMER)->orderBy('name')->get(),
-            'canEditAllFields' => $request->user()->isAdmin(),
         ]);
     }
 
     public function update(Request $request, Order $order)
     {
-        $user = $request->user();
+        $validated = $request->validate([
+            'customer_name' => ['required', 'string', 'max:255'],
+            'customer_number' => ['required', 'string', 'max:50'],
+            'fiscal_info' => ['required', 'string', 'max:1000'],
+            'ordered_at' => ['required', 'date'],
+            'delivery_address' => ['required', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'total_amount' => ['nullable', 'numeric', 'min:0'],
+            'status' => ['missing'],
+        ], [
+            'status.missing' => 'Use the Order Lifecycle board to advance the status.',
+        ]);
 
-        if ($order->trashed() && ! $user->isAdmin()) {
-            abort(403, 'Only Administrators can edit deleted orders.');
-        }
-
-        if ($user->isAdmin()) {
-            // Admin puede modificar todos los campos de la orden
-            $validated = $request->validate([
-                'customer_name' => ['required', 'string', 'max:255'],
-                'customer_number' => ['required', 'string', 'max:50'],
-                'fiscal_info' => ['required', 'string', 'max:1000'],
-                'ordered_at' => ['required', 'date'],
-                'delivery_address' => ['required', 'string', 'max:255'],
-                'notes' => ['nullable', 'string', 'max:2000'],
-                'branch_id' => ['required', 'integer', 'exists:branches,id'],
-                'user_id' => ['nullable', 'integer', 'exists:users,id'],
-                'total_amount' => ['nullable', 'numeric', 'min:0'],
-                'status' => ['required', Rule::in(Order::STATUSES)],
-            ]);
-
-            $order->update([
-                'customer_name' => $validated['customer_name'],
-                'customer_number' => $validated['customer_number'],
-                'fiscal_info' => $validated['fiscal_info'],
-                'ordered_at' => $validated['ordered_at'],
-                'delivery_address' => $validated['delivery_address'],
-                'notes' => $validated['notes'] ?? null,
-                'branch_id' => $validated['branch_id'],
-                'user_id' => $validated['user_id'] ?? null,
-                'total_amount' => $validated['total_amount'] ?? 0,
-                'status' => $validated['status'],
-            ]);
-        } else {
-            // Collaborator solo puede modificar campos operativos
-            $validated = $request->validate([
-                'delivery_address' => ['required', 'string', 'max:255'],
-                'notes' => ['nullable', 'string', 'max:2000'],
-                'total_amount' => ['nullable', 'numeric', 'min:0'],
-                'status' => ['required', Rule::in(Order::STATUSES)],
-            ]);
-
-            $order->update([
-                'delivery_address' => $validated['delivery_address'],
-                'notes' => $validated['notes'] ?? null,
-                'total_amount' => $validated['total_amount'] ?? $order->total_amount,
-                'status' => $validated['status'],
-            ]);
-        }
+        $order->update([
+            'customer_name' => $validated['customer_name'],
+            'customer_number' => $validated['customer_number'],
+            'fiscal_info' => $validated['fiscal_info'],
+            'ordered_at' => $validated['ordered_at'],
+            'delivery_address' => $validated['delivery_address'],
+            'notes' => $validated['notes'] ?? null,
+            'branch_id' => $validated['branch_id'],
+            'user_id' => $validated['user_id'] ?? null,
+            'total_amount' => $validated['total_amount'] ?? 0,
+        ]);
 
         return redirect()
             ->route('orders.show', $order)

@@ -17,11 +17,6 @@
         </a>
     </div>
 
-    @if (session('success'))
-        <div class="mb-5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
-            {{ session('success') }}
-        </div>
-    @endif
 
     {{-- Buscador de órdenes eliminadas --}}
     <form method="GET" action="{{ route('orders.deleted') }}"

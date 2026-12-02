@@ -22,13 +22,13 @@ class OrderController extends Controller
         $validated = $request->validate([
             'invoice_number' => 'nullable|string|unique:orders,invoice_number',
             'user_id' => 'required|integer|exists:users,id',
-            'employee_id' => 'nullable|integer|exists:users,id',
             'branch_id' => 'required|integer|exists:branches,id',
             'total_amount' => 'required|numeric|min:0',
-            'status' => 'in:Pending,Completed,Cancelled'
         ]);
 
         $validated['invoice_number'] ??= (string) Str::uuid();
+        $validated['employee_id'] = $request->user()->id;
+        $validated['status'] = Order::STATUS_ORDERED;
 
         $order = Order::create($validated);
         return response()->json($order, 201);
@@ -48,7 +48,7 @@ class OrderController extends Controller
 
         $validated = $request->validate([
             'total_amount' => 'sometimes|numeric|min:0',
-            'status' => 'sometimes|in:Pending,Completed,Cancelled',
+            'status' => 'missing',
             'invoice_number' => 'sometimes|string|unique:orders,invoice_number,' . $id,
         ]);
 
@@ -72,30 +72,6 @@ class OrderController extends Controller
     {
         $order = Order::where('invoice_number', $invoice)->firstOrFail();
         return response()->json($order, 200);
-    }
-
-    // 7. Listar órdenes archivadas (GET /api/orders/archived)
-    public function track(Request $request)
-    {
-        $validated = $request->validate([
-            'customer_number' => ['required', 'integer', 'min:1'],
-            'invoice_number' => ['required', 'string', 'max:255'],
-        ]);
-
-        $orders = Order::where('user_id', $validated['customer_number']);
-        $reference = $validated['invoice_number'];
-        $fields = ['id', 'invoice_number', 'user_id', 'branch_id', 'total_amount', 'status'];
-        $order = (clone $orders)->where('invoice_number', $reference)->first($fields);
-
-        if ($order !== null) {
-            return $order;
-        }
-
-        $legacyId = filter_var($reference, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-        abort_if($legacyId === false, 404);
-
-        return $orders->whereNull('invoice_number')->whereKey($legacyId)->firstOrFail($fields);
     }
 
     public function archived()

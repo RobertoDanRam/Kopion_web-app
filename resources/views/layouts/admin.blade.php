@@ -65,6 +65,7 @@
                             Deleted Orders
                         </a>
                     @endif
+                    <a href="{{ route('orders.track') }}" class="text-[#d6ccc2] hover:text-white">Public Tracking</a>
                 </div>
             </div>
 
@@ -88,6 +89,14 @@
 
     {{-- Contenido dinámico de cada vista (@section('content')) --}}
     <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        @unless (request()->routeIs('orders.lifecycle'))
+            @if (session('success'))
+                <p role="status" class="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ session('success') }}</p>
+            @endif
+            @if (session('error'))
+                <p role="alert" class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ session('error') }}</p>
+            @endif
+        @endunless
         @yield('content')
     </main>
 

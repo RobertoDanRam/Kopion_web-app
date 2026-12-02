@@ -13,17 +13,7 @@
         </button>
     </div>
 
-    @if (session('success'))
-        <div class="mb-4 p-3 rounded-lg bg-[#e8f0e6] border border-[#c5d9c0] text-[#2d5a27] text-sm">
-            {{ session('success') }}
-        </div>
-    @endif
 
-    @if (session('error'))
-        <div class="mb-4 p-3 rounded-lg bg-[#f9e6e6] border border-[#e5c2c2] text-[#8b2626] text-sm">
-            {{ session('error') }}
-        </div>
-    @endif
 
     @if ($errors->any())
         <div class="mb-4 p-3 rounded-lg bg-[#f9e6e6] border border-[#e5c2c2] text-[#8b2626] text-sm">

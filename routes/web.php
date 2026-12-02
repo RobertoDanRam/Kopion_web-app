@@ -10,12 +10,13 @@ use App\Models\Role;
 use Illuminate\Support\Facades\Route;
 
 // Pantalla pública de inicio (Fase 1)
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+Route::get('/', [PublicOrderTrackingController::class, 'index'])
+    ->middleware('throttle:30,1,public-tracking-web:')
+    ->name('home');
 
 // Pantalla pública de rastreo de pedidos (Activity 12 + Activity 15)
 Route::get('/track', [PublicOrderTrackingController::class, 'index'])
+    ->middleware('throttle:30,1,public-tracking-web:')
     ->name('orders.track');
 
 // Autenticación exclusiva para empleados (SIN registro público)
@@ -52,6 +53,7 @@ Route::middleware(['auth', 'role:' . implode(',', Role::STAFF)])->group(function
     Route::patch('/orders/{order}/advance', [OrderLifecycleController::class, 'advance'])
         ->name('orders.lifecycle.advance');
     Route::patch('/orders/{order}/shortage', [OrderLifecycleController::class, 'flagShortage'])
+        ->middleware('role:' . implode(',', Role::INVENTORY))
         ->name('orders.lifecycle.shortage');
 
     // Módulo de Gestión de Órdenes (Admin y Collaborator)
@@ -72,16 +74,17 @@ Route::middleware(['auth', 'role:' . implode(',', Role::STAFF)])->group(function
                     ->name('restore');
             });
 
-            // Ver y editar (con withTrashed para que Admin también pueda ver/editar eliminadas)
             Route::get('/{order}', [OrderManagementController::class, 'show'])
                 ->withTrashed()
                 ->name('show');
-            Route::get('/{order}/edit', [OrderManagementController::class, 'edit'])
-                ->withTrashed()
-                ->name('edit');
-            Route::put('/{order}', [OrderManagementController::class, 'update'])
-                ->withTrashed()
-                ->name('update');
+            Route::middleware('role:' . Role::ADMIN)->group(function () {
+                Route::get('/{order}/edit', [OrderManagementController::class, 'edit'])
+                    ->withTrashed()
+                    ->name('edit');
+                Route::match(['put', 'patch'], '/{order}', [OrderManagementController::class, 'update'])
+                    ->withTrashed()
+                    ->name('update');
+            });
         });
 });
 
